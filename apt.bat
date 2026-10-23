@@ -26,9 +26,12 @@ goto fail
 :shell
 if exist "%WINAPT_DIR%\config\packages\shell.bat" (
     call "%WINAPT_DIR%\config\packages\shell.bat"
+    echo Bye.
+    goto end
+) else (
+    echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
+    goto end
 )
-echo Bye.
-goto end
 
 :update
 echo Updating package lists...
