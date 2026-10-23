@@ -24,13 +24,13 @@ goto fail
 
 :update
 echo Updating package lists...
-if exist "config\packages" rmdir /s /q "config\packages"
-git clone https://github.com/ghoz709playz559/packages.git "config\packages" 2>nul
+if exist "config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
+git clone https://github.com/ghoz709playz559/packages.git "%WINAPT_DIR%\config\packages" 2>nul
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Failed to download package lists.
     goto fail
 )
-if not exist "config\packages\InstallFinish" type nul > "config\packages\InstallFinish"
+if not exist "config\packages\InstallFinish" type nul > "%WINAPT_DIR%\config\packages\InstallFinish"
 echo Reading package lists... Done
 echo Building dependency tree... Done
 echo Reading state information... Done
@@ -49,12 +49,12 @@ if "%~2"=="" (
     goto end
 )
 
-if not exist "config\packages\InstallFinish" (
+if not exist "%WINAPT_DIR%\config\packages\InstallFinish" (
     echo !ESC![0;31mE:!ESC![0m No packages initialize. Please run 'apt update' first.
     goto fail
 )
 
-if exist "config\packages\%~2.bat" goto pkgconfirm
+if exist "%WINAPT_DIR%\config\packages\%~2.bat" goto pkgconfirm
 
 echo Reading package lists... Done
 timeout 0 >nul
@@ -119,13 +119,13 @@ if errorlevel 1 (
     goto fail
 )
 
-call "config\packages\%~2.bat"
+call "%WINAPT_DIR%\config\packages\%~2.bat"
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Package preparation failed: %~2
     goto fail
 )
 
-if not exist "%~2.zip" (
+if not exist "%WINAPT_DIR%\%~2.zip" (
     echo !ESC![0;31mE:!ESC![0m Package archive not found: %~2.zip
     goto fail
 )
@@ -159,7 +159,7 @@ if "%~2"=="" (
 set "PKG_FOUND=0"
 
 if exist "%WINAPT_DIR%\%~2" set "PKG_FOUND=1"
-if exist "config\packages\%~2.bat" set "PKG_FOUND=1"
+if exist "%WINAPT_DIR%\config\packages\%~2.bat" set "PKG_FOUND=1"
 
 if "!PKG_FOUND!"=="0" (
     winget list --id "%~2" -e --source winget 2>nul | findstr /i /c:"%~2" >nul
@@ -205,7 +205,7 @@ if exist "%WINAPT_DIR%\%~2" (
     )
 )
 
-if exist "config\packages\%~2.bat" (
+if exist "%WINAPT_DIR%\config\packages\%~2.bat" (
     echo Package %~2 has been removed.
     goto end
 )
@@ -226,8 +226,8 @@ echo Package %~2 has been removed.
 goto end
 
 :help
-if exist "config\packages\apt\apt-help" (
-    type "config\packages\apt\apt-help"
+if exist "%WINAPT_DIR%\config\packages\apt\apt-help" (
+    type "%WINAPT_DIR%\config\packages\apt\apt-help"
 ) else (
     echo WinAPT package manager
     echo.
