@@ -1,4 +1,3 @@
-
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul
@@ -24,7 +23,18 @@ echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
 goto fail
 
 :update
-call "resources\scripts\update.bat"
+echo Updating package lists...
+if exist "config\packages" rmdir /s /q "config\packages"
+git clone https://github.com/ghoz709playz559/packages.git "config\packages" 2>nul
+if errorlevel 1 (
+    echo !ESC![0;31mE:!ESC![0m Failed to download package lists.
+    goto fail
+)
+if not exist "config\packages\InstallFinish" type nul > "config\packages\InstallFinish"
+echo Reading package lists... Done
+echo Building dependency tree... Done
+echo Reading state information... Done
+echo Update complete!
 goto end
 
 :install
@@ -216,7 +226,17 @@ echo Package %~2 has been removed.
 goto end
 
 :help
-call "resources\scripts\help.bat"
+if exist "config\packages\apt\apt-help" (
+    type "config\packages\apt\apt-help"
+) else (
+    echo WinAPT package manager
+    echo.
+    echo Usage:
+    echo   apt update
+    echo   apt install ^<package^>
+    echo   apt remove ^<package^>
+    echo   apt help
+)
 goto end
 
 :fail
