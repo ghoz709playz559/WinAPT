@@ -27,6 +27,9 @@ goto fail
 if exist "%WINAPT_DIR%\config\packages\shell.bat" (
     call "%WINAPT_DIR%\config\packages\shell.bat"
 )
+echo Bye.
+goto end
+
 :update
 echo Updating package lists...
 if exist "%WINAPT_DIR%\config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
