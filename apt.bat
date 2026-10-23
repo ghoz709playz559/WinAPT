@@ -24,7 +24,7 @@ goto fail
 
 :update
 echo Updating package lists...
-if exist "config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
+if exist "%WINAPT_DIR%\config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
 git clone https://github.com/ghoz709playz559/packages.git "%WINAPT_DIR%\config\packages" 2>nul
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Failed to download package lists.
