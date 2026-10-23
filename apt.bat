@@ -26,7 +26,6 @@ goto fail
 :shell
 if exist "%WINAPT_DIR%\config\packages\shell.bat" (
     call "%WINAPT_DIR%\config\packages\shell.bat"
-    echo Bye.
     goto end
 ) else (
     echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
@@ -143,7 +142,7 @@ if not exist "%WINAPT_DIR%\%~2.zip" (
 
 if not exist "%WINAPT_DIR%\%~2" mkdir "%WINAPT_DIR%\%~2"
 
-powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%CD%\%~2.zip' -DestinationPath '%WINAPT_DIR%\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
+powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%WINAPT_DIR%\%~2.zip' -DestinationPath '%WINAPT_DIR%\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
 
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Failed to extract package %~2.
