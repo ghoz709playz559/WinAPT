@@ -18,10 +18,15 @@ if /i "%~1"=="update" goto update
 if /i "%~1"=="install" goto install
 if /i "%~1"=="remove" goto remove
 if /i "%~1"=="help" goto help
+if /i "%~1"=="shell" goto shell
 
 echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
 goto fail
 
+:shell
+if exist "%WINAPT_DIR%\config\packages\shell.bat" (
+    call "%WINAPT_DIR%\config\packages\shell.bat"
+)
 :update
 echo Updating package lists...
 if exist "%WINAPT_DIR%\config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
