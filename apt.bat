@@ -3,8 +3,6 @@ setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul
 for /F %%a in ('echo prompt $E ^| cmd') do set "ESC=%%a"
 set "WINAPT_DIR=C:\Program Files\WinAPT"
-if not exist "C:\Program Files\WinAPT\storage\framework\UpdateFinish" goto updatestop
-
 if not exist "C:\Program Files\Git\cmd\git.exe" (
     echo Installing Git for Windows...
     winget install --id Git.Git -e --source winget
