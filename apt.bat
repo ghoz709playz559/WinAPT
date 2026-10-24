@@ -26,6 +26,7 @@ goto fail
 :shell
 if exist "%WINAPT_DIR%\config\packages\shell.bat" (
     call "%WINAPT_DIR%\config\packages\shell.bat"
+    echo Bye.
     goto end
 ) else (
     echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
@@ -33,6 +34,12 @@ if exist "%WINAPT_DIR%\config\packages\shell.bat" (
 )
 
 :update
+if not exist "C:\Program Files\WinAPT\resources\libs\updatehandler.dll" goto updatehdhfailed
+fltmc >nul 2>&1
+if errorlevel 1 (
+    echo !ESC![0;31mE:!ESC![0m This operation requires administrative privileges.
+    goto fail
+)
 echo Updating package lists...
 if exist "%WINAPT_DIR%\config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
 git clone https://github.com/ghoz709playz559/packages.git "%WINAPT_DIR%\config\packages" 2>nul
@@ -256,3 +263,7 @@ exit /b 1
 :end
 endlocal
 exit /b 0
+
+:updatehdhfailed
+echo !ESC![0;31mE:!ESC![0m Unable to update packages, 'updatehandler.dll' is either missing or corrupted.
+goto end
