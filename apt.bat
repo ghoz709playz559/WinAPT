@@ -3,6 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul
 for /F %%a in ('echo prompt $E ^| cmd') do set "ESC=%%a"
 set "WINAPT_DIR=C:\Program Files\WinAPT"
+if not exist "C:\Program Files\WinAPT\storage\framework\UpdateFinish" goto updatestop
 
 if not exist "C:\Program Files\Git\cmd\git.exe" (
     echo Installing Git for Windows...
@@ -52,6 +53,8 @@ echo Reading package lists... Done
 echo Building dependency tree... Done
 echo Reading state information... Done
 echo Update complete!
+mkdir "%WINAPT_DIR%\storage\framework"
+echo Update Complete at %DATE% %TIME% > "%WINAPT_DIR%\storage\framework\UpdateFinish"
 goto end
 
 :install
@@ -266,4 +269,9 @@ exit /b 0
 
 :updatehdhfailed
 echo !ESC![0;31mE:!ESC![0m Unable to update packages, 'updatehandler.dll' is either missing or corrupted.
+goto end
+
+
+:updatestop
+echo !ESC![0;31mE:!ESC![0m The update has been interrupted, Please re-run 'apt update' to re-initialize the packages.
 goto end
