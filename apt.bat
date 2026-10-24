@@ -1,4 +1,3 @@
-
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 chcp 65001 >nul
@@ -19,12 +18,40 @@ if /i "%~1"=="update" goto update
 if /i "%~1"=="install" goto install
 if /i "%~1"=="remove" goto remove
 if /i "%~1"=="help" goto help
+if /i "%~1"=="shell" goto shell
 
 echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
 goto fail
 
+:shell
+if exist "%WINAPT_DIR%\config\packages\shell.bat" (
+    call "%WINAPT_DIR%\config\packages\shell.bat"
+    echo Bye.
+    goto end
+) else (
+    echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
+    goto end
+)
+
 :update
-call "resources\scripts\update.bat"
+if not exist "C:\Program Files\WinAPT\resources\libs\updatehandler.dll" goto updatehdhfailed
+fltmc >nul 2>&1
+if errorlevel 1 (
+    echo !ESC![0;31mE:!ESC![0m This operation requires administrative privileges.
+    goto fail
+)
+echo Updating package lists...
+if exist "%WINAPT_DIR%\config\packages" rmdir /s /q "%WINAPT_DIR%\config\packages"
+git clone https://github.com/ghoz709playz559/packages.git "%WINAPT_DIR%\config\packages" 2>nul
+if errorlevel 1 (
+    echo !ESC![0;31mE:!ESC![0m Failed to download package lists.
+    goto fail
+)
+if not exist "config\packages\InstallFinish" type nul > "%WINAPT_DIR%\config\packages\InstallFinish"
+echo Reading package lists... Done
+echo Building dependency tree... Done
+echo Reading state information... Done
+echo Update complete!
 goto end
 
 :install
@@ -39,12 +66,12 @@ if "%~2"=="" (
     goto end
 )
 
-if not exist "config\packages\InstallFinish" (
+if not exist "%WINAPT_DIR%\config\packages\InstallFinish" (
     echo !ESC![0;31mE:!ESC![0m No packages initialize. Please run 'apt update' first.
     goto fail
 )
 
-if exist "config\packages\%~2.bat" goto pkgconfirm
+if exist "%WINAPT_DIR%\config\packages\%~2.bat" goto pkgconfirm
 
 echo Reading package lists... Done
 timeout 0 >nul
@@ -109,20 +136,20 @@ if errorlevel 1 (
     goto fail
 )
 
-call "config\packages\%~2.bat"
+call "%WINAPT_DIR%\config\packages\%~2.bat"
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Package preparation failed: %~2
     goto fail
 )
 
-if not exist "%~2.zip" (
+if not exist "%WINAPT_DIR%\%~2.zip" (
     echo !ESC![0;31mE:!ESC![0m Package archive not found: %~2.zip
     goto fail
 )
 
 if not exist "%WINAPT_DIR%\%~2" mkdir "%WINAPT_DIR%\%~2"
 
-powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%CD%\%~2.zip' -DestinationPath '%WINAPT_DIR%\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
+powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%WINAPT_DIR%\%~2.zip' -DestinationPath '%WINAPT_DIR%\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
 
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Failed to extract package %~2.
@@ -149,7 +176,7 @@ if "%~2"=="" (
 set "PKG_FOUND=0"
 
 if exist "%WINAPT_DIR%\%~2" set "PKG_FOUND=1"
-if exist "config\packages\%~2.bat" set "PKG_FOUND=1"
+if exist "%WINAPT_DIR%\config\packages\%~2.bat" set "PKG_FOUND=1"
 
 if "!PKG_FOUND!"=="0" (
     winget list --id "%~2" -e --source winget 2>nul | findstr /i /c:"%~2" >nul
@@ -195,7 +222,7 @@ if exist "%WINAPT_DIR%\%~2" (
     )
 )
 
-if exist "config\packages\%~2.bat" (
+if exist "%WINAPT_DIR%\config\packages\%~2.bat" (
     echo Package %~2 has been removed.
     goto end
 )
@@ -216,7 +243,17 @@ echo Package %~2 has been removed.
 goto end
 
 :help
-call "resources\scripts\help.bat"
+if exist "%WINAPT_DIR%\config\packages\apt\apt-help" (
+    type "%WINAPT_DIR%\config\packages\apt\apt-help"
+) else (
+    echo WinAPT package manager
+    echo.
+    echo Usage:
+    echo   apt update
+    echo   apt install ^<package^>
+    echo   apt remove ^<package^>
+    echo   apt help
+)
 goto end
 
 :fail
@@ -226,3 +263,7 @@ exit /b 1
 :end
 endlocal
 exit /b 0
+
+:updatehdhfailed
+echo !ESC![0;31mE:!ESC![0m Unable to update packages, 'updatehandler.dll' is either missing or corrupted.
+goto end
