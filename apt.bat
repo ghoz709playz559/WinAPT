@@ -12,12 +12,17 @@ if not exist "C:\Program Files\Git\cmd\git.exe" (
     )
 )
 
+if not exist "packages" mkdir packages
+if not exist "%WINAPT_DIR%\cache" mkdir "%WINAPT_DIR\cache"
+
 if "%~1"=="" goto help
 if /i "%~1"=="update" goto update
 if /i "%~1"=="install" goto install
 if /i "%~1"=="remove" goto remove
 if /i "%~1"=="help" goto help
 if /i "%~1"=="shell" goto shell
+if /i "%~1"=="exec" goto exec
+if /i "%~1"=="autoremove" goto autoremove
 
 echo !ESC![0;31mE:!ESC![0m Invalid operation: %~1
 goto fail
@@ -62,8 +67,9 @@ if "%~2"=="" (
     echo Building dependency tree... Done
     timeout 0 >nul
     echo Reading state information... Done
+    for /f %%A in ('dir "packages\" /ad /b 2^>nul ^| find /c /v ""') do set "COUNT=%%A"
     timeout 1 >nul
-    echo 0 upgraded, 0 newly installed, 0 to remove.
+    echo !COUNT! installed, 0 to remove, 0 autoremoved.
     goto end
 )
 
@@ -89,11 +95,11 @@ if not "!input!"=="" if /i not "!input!"=="Y" (
     echo Aborted.
     goto end
 )
-goto pkgwininstall
+goto packagewininstall
 
 :pkgwininstall
 set "WINGET_LOG=%TEMP%\winapt-winget-output.txt"
-winget install "%~2" -e --source winget --location "%WINAPT_DIR%\%~2" >"!WINGET_LOG!" 2>&1
+winget install --id "%~2" -e --location "%WINAPT_DIR%\%~2" >"!WINGET_LOG!" 2>&1
 set "WINGET_EXIT=!errorlevel!"
 
 findstr /c:"No package found matching input criteria." "!WINGET_LOG!" >nul
@@ -107,7 +113,7 @@ type "!WINGET_LOG!"
 del "!WINGET_LOG!" >nul 2>&1
 
 if not "!WINGET_EXIT!"=="0" (
-    echo !ESC![0;31mE:!ESC![0m Failed to install package %~2.
+    echo !ESC![0;31mE:!ESC![0m Failed to install package %~2. Package may be already present or You don't have a internet connection
     goto fail
 )
 goto end
@@ -143,21 +149,21 @@ if errorlevel 1 (
     goto fail
 )
 
-if not exist "%WINAPT_DIR%\%~2.zip" (
+if not exist "%WINAPT_DIR%\cache\%~2.zip" (
     echo !ESC![0;31mE:!ESC![0m Package archive not found: %~2.zip
     goto fail
 )
 
-if not exist "%WINAPT_DIR%\%~2" mkdir "%WINAPT_DIR%\%~2"
+if not exist "%WINAPT_DIR%\packages\%~2" mkdir "%WINAPT_DIR%\packages\%~2"
 
-powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%WINAPT_DIR%\%~2.zip' -DestinationPath '%WINAPT_DIR%\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
+powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%WINAPT_DIR%\cache\%~2.zip' -DestinationPath '%WINAPT_DIR%\packages\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
 
 if errorlevel 1 (
     echo !ESC![0;31mE:!ESC![0m Failed to extract package %~2.
     goto fail
 )
 
-set "APP_DIR=%WINAPT_DIR%\%~2"
+set "APP_DIR=%WINAPT_DIR%\packages\%~2"
 powershell -NoProfile -Command "$dir = '%APP_DIR%'; $p = [Environment]::GetEnvironmentVariable('Path','User'); $items = @($p -split ';' | Where-Object { $_ }); if ($items -notcontains $dir) { [Environment]::SetEnvironmentVariable('Path', (@($items) + $dir) -join ';', 'User') }"
 
 if errorlevel 1 (
@@ -269,7 +275,27 @@ exit /b 0
 echo !ESC![0;31mE:!ESC![0m Unable to update packages, 'updatehandler.dll' is either missing or corrupted.
 goto end
 
+:exec
+if not exist "%WINAPT_DIR%\packages\%~2" echo !ESC![0;31mE:!ESC![0m Package doesen't exist in this System && goto end
+"%WINAPT_DIR%"\packages\%~2\%~2.exe
+goto end
 
-:updatestop
-echo !ESC![0;31mE:!ESC![0m The update has been interrupted, Please re-run 'apt update' to re-initialize the packages.
+:autoremove
+echo Reading package lists... Done
+timeout 0 >nul
+echo Building dependency tree... Done
+timeout 0 >nul
+echo Reading state information... Done
+timeout 1 >nul
+
+set /a COUNT=0
+
+if exist "%WINAPT_DIR%\cache\" (
+    for /f "delims=" %%F in ('dir /b /a-d "%WINAPT_DIR%\cache" 2^>nul') do (
+        del /f /q "%WINAPT_DIR%\cache\%%F" >nul 2>&1
+        if not exist "%WINAPT_DIR%\cache\%%F" set /a COUNT+=1
+    )
+)
+
+echo 0 installed, 0 to remove, !COUNT! autoremoved.
 goto end
