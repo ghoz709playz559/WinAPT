@@ -12,6 +12,15 @@ if not exist "C:\Program Files\Git\cmd\git.exe" (
     )
 )
 
+set "VERSION=1.0.1"
+set "ver="
+
+if exist "%WINAPT_DIR%\config\packages\aptver" (
+    set /p "ver="<"%WINAPT_DIR%\config\packages\aptver"
+)
+
+if not "%ver%"=="%VERSION%" echo A new version of WinAPT has been released. Update now by running 'apt upgrade'
+
 
 if not exist "%WINAPT_DIR%\resources\libs\apt\lists\lock" goto aptunlocked
 if not exist "%WINAPT_DIR%\resources\libs\dpkg\lock-frontend" goto dpkgunlocked
@@ -30,6 +39,7 @@ if /i "%~1"=="autoremove" goto autoremove
 if /i "%~1"=="lang" goto lang
 if /i "%~1"=="-v" goto version
 if /i "%~1"=="--version" goto version
+if /i "%~1"=="upgrade" goto upgrade
 
 echo !ESC![0;91mError:!ESC![0m Invalid operation %~1
 goto fail
@@ -149,6 +159,11 @@ if not %errorlevel% == 0 (
 
 move "%WINAPT_DIR%\resources\libs\dpkg\lock-frontend" "%WINAPT_DIR%\storage\framework\" >nul
 call "%WINAPT_DIR%\config\packages\%~2.bat"
+if exist "%WINAPT_DIR%\cache\%~2\contents\NoInstallation" (
+    rmdir /s /q "%WINAPT_DIR%\cache\%~2" >nul
+    move "%WINAPT_DIR%\storage\framework\lock-frontend" "%WINAPT_DIR%\resources\libs\dpkg\" >nul
+    goto end
+)
 if errorlevel 1 (
     echo !ESC![0;91mError:!ESC![0m Package preparation failed: %~2
     move "%WINAPT_DIR%\storage\framework\lock-frontend" "%WINAPT_DIR%\resources\libs\dpkg\" >nul
@@ -161,9 +176,7 @@ if not exist "%WINAPT_DIR%\cache\%~2.zip" (
     goto fail
 )
 
-if not exist "%WINAPT_DIR%\packages\%~2" mkdir "%WINAPT_DIR%\packages\%~2"
-
-powershell -NoProfile -Command "try { Expand-Archive -LiteralPath '%WINAPT_DIR%\cache\%~2.zip' -DestinationPath '%WINAPT_DIR%\packages\%~2' -Force -ErrorAction Stop; exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }"
+"%WINAPT_DIR%\bin\7z.exe" x "%WINAPT_DIR%\cache\%~2.zip" -o"%WINAPT_DIR%\packages\%~2" -y
 
 if errorlevel 1 (
     echo !ESC![0;91mError:!ESC![0m Failed to extract package %~2.
@@ -329,4 +342,13 @@ goto end
 
 :dpkgunlocked
 echo !ESC![0;91mError:!ESC![0m dpkg was interrupted, you must manually run 'dpkg --configure -a' to correct the problem.
+goto end
+
+:upgrade
+if "%ver%"=="%VERSION%" goto aptalready
+echo Upgrading WinAPT...
+start "" config\packages\aptupgrade.bat
+
+:aptalready
+echo WinAPT is already the newest version (%VERSION%).
 goto end
